@@ -97,7 +97,7 @@ export const STAND = {
   /** In rows of ten, so keep it a multiple of ten. */
   seats: 40,
   /** Seats that can't be picked. */
-  closed: [31],
+  closed: [31, 32],
   /** The price of a season ticket in euros a month. People can choose to give more, not less. */
   ticket: 10,
   amounts: [10, 25],
