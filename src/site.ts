@@ -98,6 +98,9 @@ export const STAND = {
   seats: 40,
   /** Seats that can't be picked. */
   closed: [31, 32],
+  /** Below this many taken seats the stand says "Kick-off needs a full stand." instead of the count
+   * (the user, 2026-12-28). */
+  countFrom: 5,
   /** The price of a season ticket in euros a month. People can choose to give more, not less. */
   ticket: 10,
   amounts: [10, 25],
