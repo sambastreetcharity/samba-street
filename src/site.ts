@@ -107,6 +107,9 @@ export const STAND = {
   boards: ["bakery", "garage", "café", "name", "shop", "company", "gym"],
   /** In euros, for the whole season. */
   boardPrice: 250,
+  /** The advertising boards are off the site for now (the user, 2026-12-27): first we look for
+   * companies that sponsor a tournament; once those partners are found, consider the boards again. */
+  showBoards: false,
 };
 
 // ---------- The start budget ----------

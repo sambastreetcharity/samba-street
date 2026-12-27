@@ -1,5 +1,6 @@
 ---
-// The stand: a seat for everyone who gives monthly, and advertising boards for businesses.
+// The stand: a seat for everyone who gives monthly, and advertising boards for businesses (off for
+// now: STAND.showBoards in src/site.ts).
 // A free seat or board opens a ticket to fill in. The settings are in src/site.ts, the names
 // and logos in data/ (see src/stand.ts).
 import { CONTACT_EMAIL, PAYMENTS, STAND } from "../site";
@@ -176,6 +177,8 @@ Our logo is attached. Please let us know how to pay.
     }
   </div>
 
+  {
+    STAND.showBoards && (
   <ul class="boards" style={`--boards: ${STAND.boards.length}`}>
     {
       boards().map((b) => (
@@ -199,6 +202,8 @@ Our logo is attached. Please let us know how to pay.
       ))
     }
   </ul>
+    )
+  }
 
   <div class="grass">
     <div class="wrap">
@@ -294,6 +299,8 @@ Our logo is attached. Please let us know how to pay.
     </form>
   </dialog>
 
+  {
+    STAND.showBoards && (
   <dialog
     class="ticket"
     aria-labelledby="board-ticket"
@@ -338,6 +345,8 @@ Our logo is attached. Please let us know how to pay.
       </div>
     </form>
   </dialog>
+    )
+  }
 </section>
 
 <script>

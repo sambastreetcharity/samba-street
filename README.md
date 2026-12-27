@@ -57,7 +57,7 @@ The donate buttons lead to `/donate/` ("Donate" in December and "Donate any amou
 
 ## The stand
 
-On the homepage, everyone with a season ticket (€10 a month or more) gets a seat in a stand with 40 seats. Businesses can buy one of the seven advertising boards for the whole season. A click on a free seat or board opens a ticket to fill in. There is no payment page yet, so the ticket opens an email to us with the seat, the name and the amount. Nothing changes in the stand until you add the name yourself:
+On the homepage, everyone with a season ticket (€10 a month or more) gets a seat in a stand with 40 seats. The seven advertising boards for businesses are off the site since 27 December 2026 (`showBoards: false` in `STAND`): first we look for companies that sponsor a tournament. Set it to `true` to bring them back. A click on a free seat opens a ticket to fill in, which goes to the Stripe payment page through [the donate server](#the-donate-server). Nothing changes in the stand until you add the name yourself:
 
 - **Someone has paid for a seat:** add a line to `data/seats.csv` with the number of the seat and the name. The seat turns yellow and the counter goes up. Only use a first name or nickname, of at most 10 letters, because this file is public.
 - **A business has paid for a board:** put its logo in `public/images/boards/` (SVG or PNG, made for a white background) and add a line to `data/boards.csv`. Without a logo, the board shows the name.
