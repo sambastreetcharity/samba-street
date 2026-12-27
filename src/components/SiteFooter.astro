@@ -7,8 +7,8 @@ interface Props {
 }
 
 const { line = false } = Astro.props;
-const { kvk, rsin, iban } = FOUNDATION;
-const registered = kvk || rsin || iban;
+const { kvk, iban } = FOUNDATION;
+const registered = kvk || iban;
 ---
 
 <footer class:list={["wrap", "bottom", { line }]}>
@@ -23,7 +23,6 @@ const registered = kvk || rsin || iban;
         registered ? (
           <>
             {kvk && <>KvK {kvk}<br /></>}
-            {rsin && <>RSIN {rsin}<br /></>}
             {iban && <>IBAN {iban}</>}
           </>
         ) : (

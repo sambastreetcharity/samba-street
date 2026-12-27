@@ -73,7 +73,7 @@ const formProps = server ? { method: "post", action: server } : {};
         </label>
         <label class="email">
           <span>Your email, for the receipt</span>
-          <input type="email" name="email" required autocomplete="email" />
+          <input type="email" name="email" required autocomplete="email" placeholder="you@example.com" />
         </label>
         <button class="btn go">{start.text}</button>
       </>
@@ -84,7 +84,8 @@ const formProps = server ? { method: "post", action: server } : {};
   {
     FOUNDATION.iban && (
       <p class="iban">
-        Or transfer to <span class="num">{FOUNDATION.iban}</span>, {FOUNDATION.name}
+        <span class="nowrap">Or transfer to <span class="num">{FOUNDATION.iban}</span></span>
+        <span class="nowrap">in the name of {FOUNDATION.name}</span>
       </p>
     )
   }
@@ -246,6 +247,9 @@ const formProps = server ? { method: "post", action: server } : {};
   }
   .go {
     margin-top: 24px;
+  }
+  .iban .nowrap {
+    white-space: nowrap;
   }
   .iban {
     margin-top: 18px;

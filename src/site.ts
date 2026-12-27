@@ -13,7 +13,9 @@ export const SITE_DESCRIPTION =
 export const FOUNDATION = {
   name: "Stichting Samba Street",
   kvk: "42250087", // Chamber of Commerce (KvK) number
-  rsin: "870408057", // RSIN, the foundation's tax number
+  // RSIN, the foundation's tax number. Not shown on the site (the user, 2026-12-27): ANBI rules ask
+  // for it to be published, so show it again once ANBI status is granted.
+  rsin: "870408057",
   iban: "NL81 BUNQ 2223 9744 49", // bunq, opened Dec 2026
   address: "", // Left off the site on purpose (the user, 2026-12-22)
   board: [] as { name: string; role: string }[], // Left off the site on purpose (the user, 2026-12-22)

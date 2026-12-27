@@ -5,12 +5,11 @@ import SiteFooter from "../components/SiteFooter.astro";
 import { CONTACT_EMAIL, FOUNDATION } from "../site";
 import "../styles/page.css";
 
-const { name, kvk, rsin, iban, address, board, anbi } = FOUNDATION;
+const { name, kvk, iban, address, board, anbi } = FOUNDATION;
 
 // What isn't filled in yet. Each line disappears once FOUNDATION has it.
 const pending = [
   !kvk && "Chamber of Commerce (KvK) number",
-  !rsin && "RSIN",
   !iban && "bank account",
 ].filter(Boolean) as string[];
 const pendingText =
@@ -42,14 +41,6 @@ const pendingText =
           <div class="row">
             <h2>Chamber of Commerce (KvK)</h2>
             <p class="text num">{kvk}</p>
-          </div>
-        )
-      }
-      {
-        rsin && (
-          <div class="row">
-            <h2>RSIN</h2>
-            <p class="text num">{rsin}</p>
           </div>
         )
       }

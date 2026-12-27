@@ -1,7 +1,4 @@
 ---
-import { SEASONS } from "../site";
-import { seasonName } from "../transparency";
-
 interface Props {
   /** White text over a photo (homepage hero). */
   overlay?: boolean;
@@ -14,8 +11,7 @@ const { overlay = false, plain = false, current } = Astro.props;
 
 const links = [
   { href: "/#story", label: "Our story", key: "story" },
-  // The current season, under "Follow every season." on the homepage.
-  { href: "/#seasons", label: seasonName(SEASONS.length), key: "season" },
+  // "Season one" was taken out at the user's request (2026-12-27).
 ];
 ---
 

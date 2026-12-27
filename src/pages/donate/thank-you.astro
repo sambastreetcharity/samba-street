@@ -3,9 +3,12 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import SiteHeader from "../../components/SiteHeader.astro";
 import SiteFooter from "../../components/SiteFooter.astro";
-import { PAYMENTS, SEASONS } from "../../site";
-import { seasonUrl } from "../../transparency";
+import { PAYMENTS } from "../../site";
 import "../../styles/page.css";
+
+// The WhatsApp button opens WhatsApp with only our web address (it shows a preview with the hero
+// photo); the donor picks who it goes to and sends it. Nothing is sent by the site.
+const share = `https://wa.me/?text=${encodeURIComponent("https://sambastreet.charity")}`;
 ---
 
 <BaseLayout title="Thank you – Samba Street" noindex>
@@ -15,12 +18,11 @@ import "../../styles/page.css";
     <section class="page-head">
       <h1>Thank you<span class="dot">.</span></h1>
       <p class="lead">
-        Your gift helps the season at Nkazimlo Primary School start in April. Follow the
-        season in the sticker album: every photo and video gets its own place.
+        You just brought the first whistle a step closer. Your receipt is on its way by email.
       </p>
       <p class="lead seat" id="seat">Your name goes on your seat in the stand within a few days.</p>
       <div class="ctas">
-        <a class="btn" href={seasonUrl(SEASONS.length)}>The sticker album →</a>
+        <a class="btn" href={share}>Tell a friend on WhatsApp →</a>
         <a class="btn-line" href="/">Back to the story</a>
       </div>
       <p class="manage">
