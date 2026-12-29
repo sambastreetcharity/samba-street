@@ -29,8 +29,10 @@ export const priorityOf = (c: Contact): Priority => c.priority ?? 2;
 export const clubOf = (f: Funding, name: string) => f.clubs?.find((k) => k.name.toLowerCase() === name.trim().toLowerCase());
 
 /** A club or business on the sponsors side. The captain has their own steps on the Funding tab. */
-export const isSponsor = (c: Contact) => ROUTES[c.route].side === "sponsors" && !c.captain;
+export const isSponsor = (c: Contact) => ROUTES[c.route].side === "sponsors" && !c.captain && !c.other;
 export const sponsorsOf = (f: Funding) => f.contacts.filter(isSponsor);
+/** Everyone on the Sponsors tab: the sponsors, and the others we're waiting on (the printer, the bank). */
+export const crmOf = (f: Funding) => f.contacts.filter((c) => isSponsor(c) || !!c.other);
 
 /** Called, emailed or met, or already further than the bench. */
 export const isContacted = (c: Contact) => c.stage !== 0 || !!c.log?.some((t) => t.kind !== "note");
@@ -107,7 +109,7 @@ export function grouped(list: Contact[], now: string) {
  * wait until the registration. Skipped ones go to the back.
  */
 export function lineup(f: Funding, now: string, skipped: string[] = []) {
-  const open = sponsorsOf(f).filter((c) => !isLocked(f, c));
+  const open = crmOf(f).filter((c) => !isLocked(f, c));
   const groups = grouped(open, now);
   const todo = [...groups.late, ...groups.today];
   const back = (c: Contact) => Number(skipped.includes(c.id));
@@ -141,14 +143,21 @@ export const OUTCOMES: Record<Outcome, Result> = {
   offer: { label: "Offer on the table", turn: "them", next: "Thinks about the offer", stage: 3, due: (now) => addDays(now, 7) },
   yes: { label: "They said yes", turn: null, next: "", stage: null, due: () => "" },
   no: { label: "Not interested", turn: null, next: "", stage: "out", due: () => "" },
+  // Only for the others: the printer, the bank.
+  wait: { label: "They'll get back to me", turn: "them", next: "Gets back to me", stage: 2, due: (now) => addDays(now, 7) },
+  done: { label: "Done", turn: null, next: "", stage: 4, due: () => "" },
 };
+
+/** What an answer is called. For the others, a no isn't about interest. */
+export const outcomeLabel = (o: Outcome, c?: Contact) => (o === "no" && c?.other ? "Not happening" : OUTCOMES[o].label);
 
 export const KINDS = { call: "Call", email: "Email", meeting: "Meeting", note: "Note" } as const;
 export type Kind = keyof typeof KINDS;
 
-/** The answers that make sense after each way of getting in touch. */
-export const outcomesFor = (kind: Kind): Outcome[] =>
-  kind === "call" ? ["none", "later", "info", "meeting", "offer", "yes", "no"]
+/** The answers that make sense after each way of getting in touch. The others have their own. */
+export const outcomesFor = (kind: Kind, other = false): Outcome[] =>
+  other ? (kind === "call" ? ["none", "later", "wait", "done", "no"] : kind === "email" ? ["sent", "wait", "done", "no"] : ["wait", "done", "no"])
+  : kind === "call" ? ["none", "later", "info", "meeting", "offer", "yes", "no"]
   : kind === "email" ? ["sent", "info", "meeting", "offer", "yes", "no"]
   : ["info", "meeting", "offer", "yes", "no"];
 
@@ -170,7 +179,7 @@ export type Logged = { kind: Kind; outcome: Outcome; note: string; next: string;
  */
 export function logTouch(c: Contact, a: Logged, now: string) {
   const result = OUTCOMES[a.outcome];
-  const touch: Touch = { date: now, kind: a.kind, text: a.note.trim() || result.label, outcome: a.outcome };
+  const touch: Touch = { date: now, kind: a.kind, text: a.note.trim() || outcomeLabel(a.outcome, c), outcome: a.outcome };
   if (a.template) touch.template = a.template;
   c.log = [touch, ...(c.log ?? [])];
   if (a.outcome === "yes") return;
@@ -183,6 +192,13 @@ export function logTouch(c: Contact, a: Logged, now: string) {
     c.since = now;
   }
   Object.assign(c, { stage, turn, next, due });
+}
+
+/** Added by hand after they were already asked: their ball, or ours. */
+export function placed(c: Contact, turn: "us" | "them", next: string, due: string, now: string) {
+  const fallback = turn === "them" ? "Gets back to me" : "Call";
+  Object.assign(c, { stage: 1, turn, next: next.trim() || fallback, due: due || (turn === "them" ? addDays(now, 7) : now), since: now });
+  c.log = [{ date: now, kind: "note", text: turn === "them" ? "Added by hand, waiting for their answer" : "Added by hand" }, ...(c.log ?? [])];
 }
 
 /** Into today's line-up. */

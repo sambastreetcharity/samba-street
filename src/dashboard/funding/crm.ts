@@ -3,7 +3,7 @@
 import { choice, closeLink, field, link, links, title, when, type Answers } from "./cards";
 import { dayName, eur, formatDate, isLocked, isRegistered, STAGES, type Club, type Contact, type Funding, type Person, type Template } from "./numbers";
 import {
-  byPriority, clubOf, clubs, clubsOf, clubTable, fill, isContacted, GROUPS, groupOf, grouped, KINDS, nextUp, offset, OUTCOMES, outcomesFor, mergeClubs, parseList,
+  byPriority, clubOf, clubs, clubsOf, clubTable, crmOf, fill, isContacted, GROUPS, groupOf, grouped, KINDS, nextUp, offset, outcomeLabel, OUTCOMES, outcomesFor, mergeClubs, parseList,
   PRIORITIES, sizeOf, sponsors, sponsorsOf, workday,
   type Group, type Kind, type Priority, type Stats,
 } from "./leads";
@@ -14,7 +14,7 @@ const short = (date: string) => formatDate(date, { day: "numeric", month: "short
 
 /** What the tab is showing right now. */
 export type CrmView = {
-  filter: "" | "business" | "clubs";
+  filter: "" | "business" | "clubs" | "other";
   /** "" is everyone, "*" whoever sponsors a club, or else the name of one club. */
   club: string;
   search: string;
@@ -57,12 +57,14 @@ function clubLine(f: Funding, c: Contact) {
   return `<p class="club">Sponsors ${list.map(one).join(", ")}${c.level ? ` <span class="lvl">· ${esc(c.level)}</span>` : ""}</p>`;
 }
 const firstPhone = (c: Contact) => c.people?.find((p) => p.phone)?.phone ?? "";
-const typeOf = (c: Contact) => (c.route === "clubs" ? "Club" : "Business");
+const typeOf = (c: Contact) => (c.other ? "Other" : c.route === "clubs" ? "Club" : "Business");
 /** "today", "tomorrow", "Friday", "19 January": for in the middle of a sentence. */
 const lowerDay = (date: string, now: string) => dayName(date, now).replace(/^(Today|Tomorrow|\d+ days? late)$/, (d) => d.toLowerCase());
 
 /** The stage as four small blocks: first contact, talking, an offer, a goal. */
 export function bar(c: Contact) {
+  // The others aren't on the pitch: only whether it's done.
+  if (c.other) return c.stage === 4 ? '<span class="sb out">Done</span>' : c.stage === "out" ? '<span class="sb out">Not happening</span>' : "";
   if (c.stage === "out") return '<span class="sb out">Said no</span>';
   const at = c.stage;
   return `<span class="sb" title="${STAGES[at]}">${[1, 2, 3, 4].map((i) => `<i class="${i <= at ? "on" : ""}"></i>`).join("")}<em>${STAGES[at]}</em></span>`;
@@ -147,7 +149,7 @@ export function focus(f: Funding, c: Contact, a: Answers, l: { done: Contact[]; 
       <p class="sub">${[named && who(person), esc(c.place ?? ""), c.route === "clubs" ? "Club" : "", site].filter(Boolean).join(" · ")}</p>
       ${clubLine(f, c)}
       ${kvkLine(c)}
-      ${named ? "" : `<div class="find"><p><b>Nobody known yet.</b> Ask for whoever does the sponsoring, and write their name down below.</p>
+      ${named || c.other ? "" : `<div class="find"><p><b>Nobody known yet.</b> Ask for whoever does the sponsoring, and write their name down below.</p>
         <p>${c.website ? `<a href="${esc(siteLink(c.website))}" target="_blank" rel="noopener">Their website</a> · ` : ""}<a href="${esc(searchLink(f, c))}" target="_blank" rel="noopener">Search for them</a> · <button type="button" data-lead="${c.id}">Add someone</button></p></div>`}
       ${phone ? `<p class="tel"><a href="${phoneLink(phone)}">${esc(phone)}</a></p>` : `<p class="nophone">No phone number yet. <button type="button" data-lead="${c.id}">Add one</button></p>`}
       <p class="acts">${phone ? `<a class="btn" href="${phoneLink(phone)}">Call</a>` : ""}<button type="button" class="btn-line" data-do="email" data-id="${c.id}">Email</button><button type="button" class="btn-line" data-do="skip">Skip for now</button></p>
@@ -174,15 +176,16 @@ function outcomeFields(c: Contact, a: Answers, now: string, inDialog: boolean) {
   const outcome = a.outcome as keyof typeof OUTCOMES | "";
   const result = outcome ? OUTCOMES[outcome] : null;
   const theirs = result?.turn === "them";
-  const ask = outcome && outcome !== "none" && !namedOf(c);
+  const ask = outcome && outcome !== "none" && !namedOf(c) && !c.other;
   const input = (k: string, label: string, more = "") => `<input name="w${k}" value="${esc(a[`w${k}`] ?? "")}" placeholder="${label}" aria-label="${label}" autocomplete="off" ${more}>`;
   return `${inDialog ? `<div class="head"><p class="label">${esc(c.name)}</p><h2>How did it go?</h2></div>` : "<h2>How did it go?</h2>"}
     ${choice("kind", "How?", (["call", "email", "meeting"] as Kind[]).map((k) => [k, KINDS[k]]), a.kind)}
-    ${choice("outcome", "What happened?", outcomesFor(a.kind as Kind).map((o) => [o, OUTCOMES[o].label]), a.outcome, "outcomes")}
+    ${choice("outcome", "What happened?", outcomesFor(a.kind as Kind, c.other).map((o) => [o, outcomeLabel(o, c)]), a.outcome, "outcomes")}
     ${outcome ? `
       ${field("note", "What did they say?", a.note, `placeholder="${outcome === "none" ? "Voicemail" : "In a few words"}"`)}
       ${outcome === "yes" ? '<p class="hint">Saving opens their shirt on the Funding tab, to fill in what they give.</p>'
-        : outcome === "no" ? '<p class="hint">Their shirt goes to "Said no".</p>'
+        : outcome === "done" ? '<p class="hint">It goes to "Done".</p>'
+        : outcome === "no" ? `<p class="hint">${c.other ? 'It goes to "Done", as not happening.' : 'Their shirt goes to "Said no".'}</p>`
         : `${ask ? `<fieldset class="people"><legend>Who's the right person? If you heard a name</legend><div class="person">${input("name", "Name")}${input("role", "Role")}${input("phone", "Phone", 'inputmode="tel"')}${input("email", "Email", 'type="email"')}</div></fieldset>` : ""}
            ${field("next", theirs ? "What are they doing?" : "What's the next step?", a.next)}
            ${theirs
@@ -223,16 +226,24 @@ function row(c: Contact, now: string, group: Group) {
 }
 
 const matches = (c: Contact, v: CrmView) => {
-  if (v.filter && c.route !== v.filter) return false;
+  if (v.filter && (v.filter === "other" ? !c.other : c.other || c.route !== v.filter)) return false;
   if (v.club === "*" ? !clubsOf(c).length : v.club && !sponsors(c, v.club)) return false;
   const q = v.search.trim().toLowerCase();
   if (!q) return true;
   return [c.name, ...clubsOf(c), c.level, c.place, c.website, c.sector, c.kvk, c.notes, ...(c.people ?? []).flatMap((p) => [p.name, p.email, p.phone])].some((t) => t?.toLowerCase().includes(q));
 };
 
+/** For the others, signed is done and a no is not happening. */
+function groupName(g: Group, items: Contact[]) {
+  const others = items.filter((c) => c.other).length;
+  if (!others || (g !== "signed" && g !== "no")) return GROUPS[g];
+  const theirs = g === "signed" ? "Done" : "Not happening";
+  return others === items.length ? theirs : `${GROUPS[g]} or ${theirs.toLowerCase()}`;
+}
+
 export function found(f: Funding, now: string, v: CrmView) {
-  const list = sponsorsOf(f).filter((c) => matches(c, v));
-  if (!list.length) return `<p class="nothing">${sponsorsOf(f).length ? "Nobody found." : "No clubs or businesses yet."}</p>`;
+  const list = crmOf(f).filter((c) => matches(c, v));
+  if (!list.length) return `<p class="nothing">${crmOf(f).length ? "Nobody found." : "No clubs or businesses yet."}</p>`;
   const groups = grouped(list, now);
   const searching = !!v.search.trim();
   const axis = `<div class="axis"><span></span><span></span><div class="ax">${[-28, -14, 0, 14].map((n) => `<span style="left:${x(n)}">${n === 0 ? "<b>Today</b>" : short(addDaysTo(now, n))}</span>`).join("")}</div><span></span><span></span></div>`;
@@ -252,20 +263,21 @@ export function found(f: Funding, now: string, v: CrmView) {
     const open = searching || (v.open[g] ?? (g !== "bench" || split));
     const items = groups[g];
     const closed = g === "bench" && !open ? teaser(items, 'data-group="bench"') : "";
-    return `<div class="g"><h3><button type="button" data-group="${g}" aria-expanded="${open}">${GROUPS[g]} <span>${items.length}</span></button></h3>
+    return `<div class="g"><h3><button type="button" data-group="${g}" aria-expanded="${open}">${groupName(g, items)} <span>${items.length}</span></button></h3>
       ${open ? (g === "bench" && split ? bench(items) : items.map((c) => row(c, now, g)).join("")) : closed}</div>`;
   });
   return axis + sections.join("");
 }
 
 export function list(f: Funding, now: string, v: CrmView, s: Stats) {
-  const all = sponsorsOf(f);
-  const count = (route: string) => all.filter((c) => c.route === route).length;
+  const all = crmOf(f);
+  const count = (route: string) => all.filter((c) => !c.other && c.route === route).length;
+  const others = all.filter((c) => c.other).length;
   const sponsored = clubs(all);
   const pressed = (on: boolean) => `aria-pressed="${on}"`;
   return `<div class="ledger crm"><div>
       <h2 class="big">Everyone${dot}</h2>
-      <div class="filter"><button type="button" data-crm-filter="" ${pressed(!v.filter)}>Everyone ${all.length}</button><button type="button" data-crm-filter="business" ${pressed(v.filter === "business")}>Businesses ${count("business")}</button><button type="button" data-crm-filter="clubs" ${pressed(v.filter === "clubs")}>Clubs ${count("clubs")}</button>
+      <div class="filter"><button type="button" data-crm-filter="" ${pressed(!v.filter)}>Everyone ${all.length}</button><button type="button" data-crm-filter="business" ${pressed(v.filter === "business")}>Businesses ${count("business")}</button><button type="button" data-crm-filter="clubs" ${pressed(v.filter === "clubs")}>Clubs ${count("clubs")}</button>${others || v.filter === "other" ? `<button type="button" data-crm-filter="other" ${pressed(v.filter === "other")}>Others ${others}</button>` : ""}
         ${sponsored.length ? `<select data-crm="club" aria-label="Which club they sponsor"><option value="">Any club</option><option value="*" ${v.club === "*" ? "selected" : ""}>Sponsors a club</option>${sponsored.map(([name, n]) => `<option value="${esc(name)}" ${v.club === name ? "selected" : ""}>Sponsors ${esc(name)} (${n})</option>`).join("")}</select>` : ""}
         <input type="search" data-crm="search" value="${esc(v.search)}" placeholder="Search" aria-label="Search names, people, clubs and places" autocomplete="off"></div>
       <p class="key"><span><i class="m call"></i>Call</span><span><i class="m email"></i>Email</span><span><i class="m meeting"></i>Meeting</span><span><i class="m next us"></i>Next step, mine</span><span><i class="m next them"></i>Theirs, rolls back to us</span></p>
@@ -277,7 +289,7 @@ function aside(s: Stats, f: Funding) {
   const top = Math.max(1, ...s.week.map((d) => Math.max(d.calls, d.emails)));
   const first = s.funnel[0].count || 1;
   const templates = f.templates?.length ?? 0;
-  return `<p class="acts"><button type="button" class="btn" data-do="sheet">New sponsor</button></p>
+  return `<p class="acts"><button type="button" class="btn" data-do="add">Add someone</button></p>
     <h3>This week</h3>
     <div class="wk">${s.week.map((d) => `<div><div class="cols" title="${d.calls} calls, ${d.emails} emails"><i class="c1" style="height:${(d.calls / top) * 100}%"></i><i class="c2" style="height:${(d.emails / top) * 100}%"></i></div><p>${d.name}</p></div>`).join("")}</div>
     <p class="wkey"><i class="k c1"></i>${s.weekCalls} ${s.weekCalls === 1 ? "call" : "calls"} <i class="k c2"></i>${s.weekEmails} ${s.weekEmails === 1 ? "email" : "emails"}</p>
@@ -306,8 +318,10 @@ function clubList(f: Funding) {
 export function sponsorAnswers(c: Contact | null): Answers {
   const people = c?.people?.length ? c.people : [{ name: "" }];
   const a: Answers = {
-    name: c?.name ?? "", route: c?.route === "clubs" ? "clubs" : "business", place: c?.place ?? "", website: c?.website ?? "",
+    name: c?.name ?? "", route: c?.other ? "other" : c?.route === "clubs" ? "clubs" : "business", place: c?.place ?? "", website: c?.website ?? "",
     clubs: c ? clubsOf(c).join(", ") : "", level: c?.level ?? "", priority: c?.priority ? String(c.priority) : "", notes: c?.notes ?? "", people: String(people.length),
+    // Only when adding someone by hand: whose ball it is.
+    where: "", next: "", due: "",
   };
   people.forEach((p, i) => Object.assign(a, { [`p${i}name`]: p.name, [`p${i}role`]: p.role ?? "", [`p${i}phone`]: p.phone ?? "", [`p${i}email`]: p.email ?? "" }));
   return a;
@@ -330,21 +344,33 @@ export function sponsorCard(f: Funding, c: Contact | null, a: Answers, now: stri
   };
   const g = c ? groupOf(c, now) : null;
   const locked = c ? isLocked(f, c) : false;
-  const label = c ? `${typeOf(c)}, ${c.stage === "out" ? "said no" : STAGES[c.stage].toLowerCase()}${c.next ? `. Next: ${esc(c.next)}${c.due ? `, ${lowerDay(c.due, now)}` : ""}` : ""}` : "On the bench";
+  const other = a.route === "other";
+  const state = !c ? "" : c.other ? (c.stage === 4 ? "done" : c.stage === "out" ? "not happening" : c.turn === "them" ? "their ball" : c.turn ? "my turn" : "not asked yet")
+    : c.stage === "out" ? "said no" : STAGES[c.stage].toLowerCase();
+  const label = c ? `${typeOf(c)}, ${state}${c.next ? `. Next: ${esc(c.next)}${c.due ? `, ${lowerDay(c.due, now)}` : ""}` : ""}` : "Added by hand";
+  const theirs = a.where === "them";
+  // Adding someone who was already asked: whose ball it is now.
+  const where = c ? "" : `${choice("where", "Where is it now?", [["", other ? "Not asked yet" : "Not contacted yet"], ["them", "Waiting for their answer"], ["us", "My turn"]], a.where)}
+    ${a.where ? `${field("next", theirs ? "What are they doing?" : "What's the next step?", a.next, `placeholder="${theirs ? (other ? "Sends a quote" : "Thinks about it") : "Call"}"`)}
+      ${theirs
+        ? when("due", "No answer? Then the ball rolls back on", a.due, [["In a week", addDaysTo(now, 7)], ["In two weeks", addDaysTo(now, 14)]])
+        : when("due", "When?", a.due, [["Today", now], [workday(now) === addDaysTo(now, 1) ? "Tomorrow" : "Monday", workday(now)], ["In a week", addDaysTo(now, 7)]])}` : ""}`;
   return `<form class="card wide-card" data-form="sponsor" novalidate>
-    ${title(label, a.name, c ? "" : "Name of the club or business")}
-    ${choice("route", "Who are they?", [["business", "A business"], ["clubs", "A club"]], a.route)}
+    ${title(label, a.name, c ? "" : other ? "Who? The printer, the bank …" : "Name of the club or business")}
+    ${choice("route", "Who are they?", [["business", "A business"], ["clubs", "A club"], ["other", "Someone else"]], a.route)}
+    ${other && !c ? '<p class="hint">Not a sponsor: someone you\'re waiting on, like the printer of the flyers. Only here on the Sponsors tab, never on the pitch or in the sums.</p>' : ""}
     ${a.route === "business" ? `<div class="pair">${field("clubs", "Which clubs do they sponsor?", a.clubs, 'list="crm-clubs" placeholder="Commas between them"')}${field("level", "As what?", a.level, 'placeholder="Main sponsor"')}</div><datalist id="crm-clubs">${known.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
       ${c ? clubLine(f, c) : ""}` : ""}
     ${c ? kvkLine(c) : ""}
-    ${choice("priority", "When to ask them", [["1", PRIORITIES[1]], ["2", PRIORITIES[2]], ["3", PRIORITIES[3]]], a.priority || "2")}
+    ${other ? "" : choice("priority", "When to ask them", [["1", PRIORITIES[1]], ["2", PRIORITIES[2]], ["3", PRIORITIES[3]]], a.priority || "2")}
     <div class="pair">${field("place", "Place", a.place)}${field("website", "Website", a.website, 'placeholder="example.nl"')}</div>
     <fieldset class="people"><legend>Who to talk to <small>A phone or email without a name is their general one.</small></legend>${Array.from({ length: Number(a.people) || 1 }, (_, i) => person(i)).join("")}
       <button type="button" class="add" data-do="person-add">+ Someone else</button></fieldset>
-    <label class="field"><span>Notes</span><textarea name="notes" rows="2">${esc(a.notes)}</textarea></label>
+    <label class="field"><span>${other ? "What's it about?" : "Notes"}</span><textarea name="notes" rows="2" ${other ? 'placeholder="Printing the A5 flyers"' : ""}>${esc(a.notes)}</textarea></label>
+    ${where}
     <p class="wrong" role="alert" hidden></p>
-    <button class="btn">${c ? "Save" : "Put them on the bench"}</button>
-    ${c ? links(!locked && c.stage !== "out" && c.stage !== 4 && link("log", "Log a call or email"), link("email-card", "Email"), !locked && g !== "today" && g !== "late" && g !== "signed" && g !== "no" && link("line-up", "Put in today's line-up"), link("pitch", "On the pitch"), link("remove-sponsor", "Remove"), closeLink) : links(closeLink)}
+    <button class="btn">${c || a.where ? "Save" : other ? "Add" : "Put them on the bench"}</button>
+    ${c ? links(!locked && c.stage !== "out" && c.stage !== 4 && link("log", "Log a call or email"), link("email-card", "Email"), !locked && g !== "today" && g !== "late" && g !== "signed" && g !== "no" && link("line-up", "Put in today's line-up"), !c.other && link("pitch", "On the pitch"), link("remove-sponsor", "Remove"), closeLink) : links(link("add", "Back"), closeLink)}
     ${locked ? "<p class=\"hint\">Businesses can be called once the registration is ticked on the Funding tab.</p>" : ""}
     ${c ? timeline(c, 6) : ""}
   </form>`;
@@ -410,6 +436,18 @@ export function sheetPreview(f: Funding, a: Answers) {
   const html = count ? `${people.count ? people.html : ""}${clubs ? ` ${clubs}.` : ""}` : empty ? "There are no rows on the sheet yet, only the column names." : "Nothing new on the sheet: everything on it is already here.";
   const button = count ? [people.count && people.button, (added || updated) && `${added + updated} ${added + updated === 1 ? "club" : "clubs"}`].filter(Boolean).join(", ") : "";
   return { count, button: button.replace(/^./, (c) => c.toUpperCase()), html };
+}
+
+/** "Add someone": from the sheet, or by hand. */
+export function addCard(f: Funding) {
+  return `<div class="card wide-card">
+    <div class="head"><p class="label">Sponsors tab</p><h2>Add someone</h2></div>
+    <ul class="gifts ways">
+      <li><button type="button" data-do="sheet"><b>From the sheet</b><span>${f.sheet ? "Reads the new rows on your Google Sheet" : "Link your Google Sheet first"}</span></button></li>
+      <li><button type="button" data-do="by-hand"><b>By hand</b><span>A business or club, or someone else you're waiting on</span></button></li>
+    </ul>
+    ${links(closeLink)}
+  </div>`;
 }
 
 export const sheetLink = (id: string) => `https://docs.google.com/spreadsheets/d/${encodeURIComponent(id)}/edit`;

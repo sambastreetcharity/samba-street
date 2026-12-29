@@ -26,6 +26,7 @@ export type Card =
   | { kind: "sponsor"; id: string | null }
   | { kind: "outcome"; id: string }
   | { kind: "email"; id: string }
+  | { kind: "add" }
   | { kind: "sheet" }
   | { kind: "templates" }
   | { kind: "template"; id: string | null }

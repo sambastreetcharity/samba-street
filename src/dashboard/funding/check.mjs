@@ -24,6 +24,7 @@ export function problem(data) {
     if (c.kvk != null && !/^\d{8}$/.test(c.kvk)) return `${c.name || "a shirt"} has a wrong KvK number`;
     if (c.employees != null && !Number.isInteger(c.employees)) return `${c.name || "a shirt"} has a wrong number of people`;
     if (c.noMailing != null && typeof c.noMailing !== "boolean") return `${c.name || "a shirt"} has a wrong mailing indicator`;
+    if (c.other != null && typeof c.other !== "boolean") return `${c.name || "a shirt"} is damaged`;
     if (!isDate(c.checked)) return `${c.name || "a shirt"} has a wrong date for the KvK data`;
   }
   if (data.sheet != null && !/^[\w-]{20,}$/.test(data.sheet.id ?? "")) return "the link to the sheet is damaged";

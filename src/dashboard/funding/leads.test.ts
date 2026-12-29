@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  answered, clubsOf, clubTable, fill, fromRow, grouped, groupOf, lineUp, lineup, logTouch, mailto, mergeClubs, nextUp, parseList, reached,
+  answered, clubsOf, clubTable, crmOf, fill, outcomeLabel, outcomesFor, placed, sponsorsOf, fromRow, grouped, groupOf, lineUp, lineup, logTouch, mailto, mergeClubs, nextUp, parseList, reached,
   applyUpdate, fromSheet, tabKind, readPriority, samePerson, sheetIdOf, sizeOf, stats, workday,
 } from "./leads.ts";
 import type { Contact, Funding } from "./numbers.ts";
@@ -301,4 +301,39 @@ test("what works", () => {
   assert.deepEqual(stats(f, NOW).who.slice(3), [
     { name: "Start here", asked: 2, signed: 1 }, { name: "Next", asked: 1, signed: 0 }, { name: "Later", asked: 0, signed: 0 },
   ]);
+});
+
+test("someone else (the printer): on the Sponsors tab and in the line-up, never a sponsor or on the pitch", async () => {
+  const { numbers } = await import("./numbers.ts");
+  const printer = contact({ name: "Printer", other: true, turn: "them", due: "2027-01-11", stage: 1, next: "Sends a quote" });
+  const f = funding([contact({ name: "Bakery" }), printer]);
+  assert.deepEqual(crmOf(f).map((c) => c.name), ["Bakery", "Printer"]);
+  assert.deepEqual(sponsorsOf(f).map((c) => c.name), ["Bakery"]);
+  // Their ball rolled back yesterday, so it's in today's line-up, and never in "the next 5".
+  assert.deepEqual(lineup(f, NOW).todo.map((c) => c.name), ["Printer"]);
+  assert.deepEqual(nextUp(f, 5).map((c) => c.name), ["Bakery"]);
+  assert.equal(stats(f, NOW).total, 1);
+  const n = numbers(f, NOW);
+  assert.ok(![...n.us, ...n.them, ...n.later].some((b) => b.id === "Printer"));
+  assert.equal(n.routes.find((r) => r.id === "business")!.asked, 0); // the printer was asked, but isn't counted
+});
+
+test("someone else: their own answers, and done is done", () => {
+  assert.deepEqual(outcomesFor("email", true), ["sent", "wait", "done", "no"]);
+  assert.ok(!outcomesFor("call", true).includes("yes"));
+  const c = contact({ name: "Printer", other: true, stage: 1, turn: "them", due: NOW });
+  assert.equal(outcomeLabel("no", c), "Not happening");
+  logTouch(c, { kind: "call", outcome: "wait", note: "", next: "", due: "2027-01-19" }, NOW);
+  assert.deepEqual([c.turn, c.next, c.due], ["them", "Gets back to me", "2027-01-19"]);
+  logTouch(c, { kind: "email", outcome: "done", note: "Flyers are printed", next: "", due: "" }, NOW);
+  assert.deepEqual([c.stage, c.turn, groupOf(c, NOW)], [4, null, "signed"]);
+});
+
+test("added by hand after they were already asked", () => {
+  const c = contact({ name: "Bank" });
+  placed(c, "them", "", "", NOW);
+  assert.deepEqual([c.stage, c.turn, c.next, c.due, groupOf(c, NOW)], [1, "them", "Gets back to me", "2027-01-19", "theirs"]);
+  const d = contact({ name: "Club" });
+  placed(d, "us", "Send the plan", "2027-01-14", NOW);
+  assert.deepEqual([d.turn, d.next, groupOf(d, NOW)], ["us", "Send the plan", "week"]);
 });

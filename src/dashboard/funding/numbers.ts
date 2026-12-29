@@ -82,12 +82,17 @@ export type Contact = {
   checked?: string;
   /** Every call, email and meeting, the newest first. */
   log?: Touch[];
+  /**
+   * Not a sponsor: someone we're waiting on, like the printer of the flyers. Only on the Sponsors
+   * tab, never on the pitch or in the sums. Its route is "business", but that means nothing.
+   */
+  other?: boolean;
 };
 
 export type Person = { name: string; role?: string; phone?: string; email?: string };
 
 /** What happened after a call, an email or a meeting. See OUTCOMES in leads.ts. */
-export type Outcome = "none" | "later" | "sent" | "info" | "meeting" | "offer" | "yes" | "no";
+export type Outcome = "none" | "later" | "sent" | "info" | "meeting" | "offer" | "yes" | "no" | "wait" | "done";
 export type Touch = { date: string; kind: "call" | "email" | "meeting" | "note"; text: string; outcome?: Outcome; template?: string };
 
 /** A football club around us whose sponsors we ask: only for reference, it isn't in the line-up. */
@@ -333,14 +338,14 @@ export const currentStep = (steps: Step[]) => steps.find((s) => !s.done) ?? null
 
 /** Businesses stay on the bench until the foundation is registered. The captain may play. */
 export const isRegistered = (f: Funding) => f.opening.find((s) => s.id === "registration")?.done ?? null;
-export const isLocked = (f: Funding, c: Contact) => c.route === "business" && !c.captain && !isRegistered(f);
+export const isLocked = (f: Funding, c: Contact) => c.route === "business" && !c.captain && !c.other && !isRegistered(f);
 
 export const captain = (f: Funding) => f.contacts.find((c) => c.captain && c.stage !== "out") ?? null;
 
 function balls(f: Funding, now: string) {
   const step = currentStep(f.opening);
   const all = [
-    ...f.contacts.filter((c) => c.stage !== "out").map((c) => ({ ...c, kind: "contact" as const })),
+    ...f.contacts.filter((c) => c.stage !== "out" && !c.other).map((c) => ({ ...c, kind: "contact" as const })),
     ...(step ? [{ ...step, name: step.who ?? step.name, kind: "step" as const }] : []),
   ];
   const ours: Ball[] = [];
@@ -411,7 +416,7 @@ export function numbers(f: Funding, now: string) {
     );
 
   const routes = (Object.keys(ROUTES) as Route[]).map((id): RouteRow => {
-    const own = f.contacts.filter((c) => c.route === id && !c.captain);
+    const own = f.contacts.filter((c) => c.route === id && !c.captain && !c.other);
     const said = f.gifts.filter((g) => g.route === id && (g.kind === "monthly" || g.asked));
     const no = own.filter((c) => c.stage === "out").length;
     const thinking = own.filter((c) => c.stage === 1 || c.stage === 2 || c.stage === 3).length;

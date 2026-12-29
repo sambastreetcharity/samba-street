@@ -197,7 +197,7 @@ function donors(gifts: Gift[]) {
 /** Every shirt that plays. People you know become part of "Own network" once they said yes. */
 function shirts(n: Numbers): Shirt[] {
   const list = data.contacts
-    .filter((c) => c.stage !== "out" && !(c.route === "network" && c.stage === 4))
+    .filter((c) => c.stage !== "out" && !c.other && !(c.route === "network" && c.stage === 4))
     .map((c): Shirt => {
       const open = side?.card.kind === "contact" && side.card.id === c.id ? Number(side.answers.stage) : null;
       return {
@@ -262,7 +262,7 @@ function renderFunding(walk: boolean) {
 }
 
 /** Everyone who said no, the latest first. */
-const saidNo = () => data.contacts.filter((c) => c.stage === "out").sort((a, b) => (b.since ?? "").localeCompare(a.since ?? ""));
+const saidNo = () => data.contacts.filter((c) => c.stage === "out" && !c.other).sort((a, b) => (b.since ?? "").localeCompare(a.since ?? ""));
 
 /** The bench: two rows at most, so there's room left for the pitch. The ball sits in front. */
 function drawBench(list: Shirt[], selected: string | null) {
@@ -344,6 +344,7 @@ function renderDialog() {
     card.kind === "sponsor" ? crm.sponsorCard(data, lead ?? null, answers, now)
     : card.kind === "outcome" ? crm.outcomeCard(lead!, answers, now)
     : card.kind === "email" ? crm.emailCard(data, lead!, answers)
+    : card.kind === "add" ? crm.addCard(data)
     : card.kind === "sheet" ? crm.sheetCard(data, answers)
     : card.kind === "templates" ? crm.templatesCard(data)
     : card.kind === "template" ? crm.templateCard(answers, card.id === null)
@@ -476,8 +477,11 @@ root.addEventListener("input", (e) => {
       if (before.next === c.next || own) a.next = own ? c.next : "";
       a.due = own ? (c.due ?? "") : a.turn === "them" ? addDays(now, 7) : "";
     }
+  } else if (open.card.kind === "sponsor" && input.name === "where") {
+    a.due = a.where === "them" ? addDays(now, 7) : a.where === "us" ? now : "";
   } else if (open.card.kind === "outcome") {
-    if (input.name === "kind" && !leads.outcomesFor(a.kind as leads.Kind).includes(a.outcome as Outcome)) a.outcome = "";
+    const other = !!contactOf(open.card.id)?.other;
+    if (input.name === "kind" && !leads.outcomesFor(a.kind as leads.Kind, other).includes(a.outcome as Outcome)) a.outcome = "";
     if (input.name === "outcome") Object.assign(a, leads.outcomeDefaults(a.outcome as Outcome, now));
   } else if (open.card.kind === "email" && (input.name === "template" || input.name === "to")) {
     // Another email, or someone else: filled in again.
@@ -687,7 +691,7 @@ function saveOutcome(form: Element, id: string, a: Answers) {
     crmView.current = null;
     how = null;
   } else modal = null;
-  change(`${c.name}, ${leads.OUTCOMES[outcome].label.replace("…", "").toLowerCase()}`, (f) => {
+  change(`${c.name}, ${leads.outcomeLabel(outcome, c).replace("…", "").toLowerCase()}`, (f) => {
     const x = f.contacts.find((y) => y.id === id)!;
     // The name they gave on the phone goes on the card.
     const heard = outcome !== "none" ? crm.heardOf(a) : null;
@@ -705,26 +709,31 @@ function saveOutcome(form: Element, id: string, a: Answers) {
 function saveSponsor(form: Element, id: string | null, a: Answers, close = true) {
   const name = a.name.trim();
   if (!name) return wrong(form, "Fill in a name.", "name");
-  const same = leads.sponsorsOf(data).find((c) => c.id !== id && c.name.trim().toLowerCase() === name.toLowerCase());
+  const same = leads.crmOf(data).find((c) => c.id !== id && c.name.trim().toLowerCase() === name.toLowerCase());
   if (same) return wrong(form, `${same.name} is already on the list.`, "name");
-  const route = a.route as Route;
-  const clubs = route === "business" ? [...new Set(a.clubs.split(",").map((k) => k.trim()).filter(Boolean))] : [];
+  // Someone else (the printer, the bank) needs a route too, but it means nothing for them.
+  const other = a.route === "other";
+  const route: Route = other ? "business" : (a.route as Route);
+  const sponsor = route === "business" && !other;
+  const clubs = sponsor ? [...new Set(a.clubs.split(",").map((k) => k.trim()).filter(Boolean))] : [];
   const priority = Number(a.priority) as leads.Priority;
   const details: Partial<Contact> = {
-    name, route, place: a.place.trim(), website: a.website.trim(), clubs, level: route === "business" ? a.level.trim() : "",
-    priority: [1, 2, 3].includes(priority) ? priority : undefined, notes: a.notes.trim(), people: crm.peopleOf(a),
+    name, route, other, place: a.place.trim(), website: a.website.trim(), clubs, level: sponsor ? a.level.trim() : "",
+    priority: !other && [1, 2, 3].includes(priority) ? priority : undefined, notes: a.notes.trim(), people: crm.peopleOf(a),
   };
+  const where = !id && (a.where === "them" || a.where === "us") ? a.where : null;
   if (close) modal = null;
   change(name, (f) => {
     let c = id ? f.contacts.find((x) => x.id === id) : undefined;
     if (!c) {
       c = { id: newId(), name, route, stage: 0, turn: null, next: "", due: null, since: now, notes: "", history: [] };
+      if (where) leads.placed(c, where, a.next, a.due, now);
       f.contacts.push(c);
     }
     Object.assign(c, details);
     // `club` was one club, from before `clubs`.
     delete c.club;
-    for (const k of ["place", "website", "level", "priority"] as const) if (!c[k]) delete c[k];
+    for (const k of ["place", "website", "level", "priority", "other"] as const) if (!c[k]) delete c[k];
     if (!c.clubs?.length) delete c.clubs;
     if (!c.people?.length) delete c.people;
   });
@@ -946,6 +955,8 @@ const actions: Record<string, (el: HTMLElement) => void> = {
     if (c?.route === "network" && !f.gifts.some((x) => x.contact === c.id)) Object.assign(c, { stage: 3, turn: "us", next: "", since: now });
   }),
   // The Sponsors tab
+  add: () => openDialog({ kind: "add" }, {}),
+  "by-hand": () => openDialog({ kind: "sponsor", id: null }, crm.sponsorAnswers(null)),
   sheet: openSheet,
   // Gone from the Sponsors tab and the pitch, for good.
   "remove-sponsor": () => {
