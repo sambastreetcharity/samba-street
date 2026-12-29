@@ -1142,7 +1142,7 @@ root.addEventListener("click", (e) => {
   }
   if (shirt === "network" || open === "network") return openSide({ kind: "network" });
   if (shirt) return openContact(shirt);
-  if (open) return kind === "step" ? openStep(open) : jumpTo(open);
+  if (open) return kind === "step" ? openStep(open) : kind === "other" ? void openLead(open) : jumpTo(open);
   if (gift) return openGift(gift);
   if (paidIn) {
     const g = giftOf(paidIn)!;

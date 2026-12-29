@@ -83,8 +83,9 @@ export type Contact = {
   /** Every call, email and meeting, the newest first. */
   log?: Touch[];
   /**
-   * Not a sponsor: someone we're waiting on, like the printer of the flyers. Only on the Sponsors
-   * tab, never on the pitch or in the sums. Its route is "business", but that means nothing.
+   * Not a sponsor: someone we're waiting on, like the printer of the flyers. On the Sponsors tab and
+   * in "Your ball" and "Their ball", never on the pitch or in the sums. Its route is "business", but
+   * that means nothing.
    */
   other?: boolean;
 };
@@ -324,7 +325,8 @@ export const isDonor = (g: Gift) => g.kind === "monthly" && ROUTES[g.route].side
 /** One line in "Your ball" or "Their ball". */
 export type Ball = {
   id: string;
-  kind: "contact" | "step";
+  /** "other" is someone we're waiting on who isn't a sponsor: their card is on the Sponsors tab. */
+  kind: "contact" | "step" | "other";
   name: string;
   next: string;
   due: string | null;
@@ -345,7 +347,7 @@ export const captain = (f: Funding) => f.contacts.find((c) => c.captain && c.sta
 function balls(f: Funding, now: string) {
   const step = currentStep(f.opening);
   const all = [
-    ...f.contacts.filter((c) => c.stage !== "out" && !c.other).map((c) => ({ ...c, kind: "contact" as const })),
+    ...f.contacts.filter((c) => c.stage !== "out").map((c) => ({ ...c, kind: c.other ? ("other" as const) : ("contact" as const) })),
     ...(step ? [{ ...step, name: step.who ?? step.name, kind: "step" as const }] : []),
   ];
   const ours: Ball[] = [];

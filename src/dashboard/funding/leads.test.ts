@@ -303,7 +303,7 @@ test("what works", () => {
   ]);
 });
 
-test("someone else (the printer): on the Sponsors tab and in the line-up, never a sponsor or on the pitch", async () => {
+test("someone else (the printer): on the Sponsors tab, in the line-up and the balls, never a sponsor or in the sums", async () => {
   const { numbers } = await import("./numbers.ts");
   const printer = contact({ name: "Printer", other: true, turn: "them", due: "2027-01-11", stage: 1, next: "Sends a quote" });
   const f = funding([contact({ name: "Bakery" }), printer]);
@@ -313,8 +313,9 @@ test("someone else (the printer): on the Sponsors tab and in the line-up, never 
   assert.deepEqual(lineup(f, NOW).todo.map((c) => c.name), ["Printer"]);
   assert.deepEqual(nextUp(f, 5).map((c) => c.name), ["Bakery"]);
   assert.equal(stats(f, NOW).total, 1);
+  // In "Your ball" (it rolled back), with its own kind: its card is on the Sponsors tab.
   const n = numbers(f, NOW);
-  assert.ok(![...n.us, ...n.them, ...n.later].some((b) => b.id === "Printer"));
+  assert.deepEqual(n.us.filter((b) => b.id === "Printer").map((b) => [b.kind, b.back]), [["other", true]]);
   assert.equal(n.routes.find((r) => r.id === "business")!.asked, 0); // the printer was asked, but isn't counted
 });
 
