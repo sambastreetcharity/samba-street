@@ -118,7 +118,7 @@ Our logo is attached. Please let us know how to pay.
 <section class="stand" id="stand" aria-labelledby="stand-title" data-stand>
   <div class="wrap head">
     <h2 id="stand-title">
-      {soldOut ? "Sold out" : taken < STAND.countFrom ? "Kick-off needs a full stand" : `${taken} of ${STAND.seats} seats taken`}<span class="dot">.</span>
+      {soldOut ? "Sold out" : `${taken} of ${STAND.seats} seats taken`}<span class="dot">.</span>
     </h2>
     <p>
       A season ticket is {euro(STAND.ticket)} a month. A full stand keeps the whole season going: the
