@@ -123,7 +123,7 @@ Our logo is attached. Please let us know how to pay.
     <p>
       A season ticket is {euro(STAND.ticket)} a month. A full stand keeps the whole season going: the
       coach, the tournaments and food after training.
-      {!soldOut && "Pick a seat and put your name on it."}
+      {!soldOut && "Pick a seat and put your name on\u00a0it."}
     </p>
   </div>
 
@@ -473,6 +473,7 @@ Our logo is attached. Please let us know how to pay.
     font-size: 1.0625rem;
     line-height: 1.45;
     color: rgba(255, 255, 255, 0.87);
+    text-wrap: pretty;
   }
 
   /* ---------- The seats ---------- */
