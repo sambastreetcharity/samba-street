@@ -91,8 +91,10 @@ export const PAYMENTS = PAYMENT_LINKS[sandbox ? "sandbox" : "live"];
 export const DONATE_LINKS = { monthly: PAYMENTS.monthly, once: PAYMENTS.once };
 
 // ---------- The stand ----------
-// On the homepage: a seat for everyone who gives monthly, and advertising boards for
-// businesses. Who has which seat and board is in data/seats.csv and data/boards.csv.
+// Off the homepage since 2026-12-30 (the user): season tickets come back in season two, when
+// there's something for the holders to get or win. src/components/Stand.astro still works; put
+// <Stand /> back in src/pages/index.astro to show it. A seat for everyone who gives monthly, and
+// advertising boards for businesses. Who has which seat and board is in data/seats.csv and data/boards.csv.
 export const STAND = {
   /** In rows of ten, so keep it a multiple of ten. */
   seats: 40,
@@ -192,6 +194,9 @@ export const SEASONS: Season[] = [
 // One ticket each on the homepage, in order (only those of the current season). Use "2027-06" while only the month is known and
 // "2027-06-19" once there's a date. Set confirmed to true once the date is final: until then
 // the ticket says "Provisional date". Games and results go in data/games.csv.
+/** What a business pays to sponsor one tournament, in euros (the user, 2026-12-28; also on the
+ * business flyer). The line under the tickets on the homepage shows it. */
+export const TOURNAMENT_SPONSOR = 250;
 export const TOURNAMENTS: { date: string; confirmed: boolean }[] = [
   { date: "2027-04-16", confirmed: false },
   { date: "2027-06", confirmed: false },

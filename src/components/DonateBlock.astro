@@ -1,0 +1,75 @@
+---
+// The donate block at the bottom of the homepage: the donate box itself on a training photo, so
+// people can give without leaving the page (the user, 2026-12-30). It replaced the stand, which
+// comes back in season two. The photo (a boy getting ready to play) was chosen by the user from three.
+import { getImage } from "astro:assets";
+import DonateBox from "./DonateBox.astro";
+import photo from "../assets/site/gear.jpg";
+
+const bg = await getImage({ src: photo, width: 1600, format: "webp" });
+---
+
+<section class="donate-block" id="donate" aria-labelledby="donate-title" style={`--photo: url(${bg.src})`}>
+  <div class="wrap inner">
+    <div class="text">
+      <h2 id="donate-title">Donate right here<span class="dot">.</span></h2>
+      <p>
+        Once or every month. A monthly gift keeps the season going: the coach, the tournaments and
+        food after training. You can stop at any time.
+      </p>
+    </div>
+    <div class="box">
+      <DonateBox tone="light" />
+    </div>
+  </div>
+</section>
+
+<style>
+  .donate-block {
+    margin-top: 128px;
+    background:
+      linear-gradient(rgba(0, 40, 30, 0.55), rgba(0, 40, 30, 0.78)),
+      var(--photo) center 35% / cover;
+    color: #fff;
+  }
+  .inner {
+    display: grid;
+    gap: 28px;
+    padding: 64px 0 56px;
+  }
+  @media (min-width: 900px) {
+    .inner {
+      grid-template-columns: 1.1fr 1fr;
+      align-items: center;
+      gap: 64px;
+      padding: 88px 0;
+    }
+  }
+  h2 {
+    font-size: clamp(3.15rem, 6vw, 5rem);
+    font-weight: 500;
+    line-height: 0.97;
+    letter-spacing: -0.045em;
+    word-spacing: 0.06em;
+    text-wrap: balance;
+  }
+  .text p {
+    margin-top: 18px;
+    max-width: 28em;
+    font-size: 1.0625rem;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.9);
+    text-wrap: pretty;
+  }
+  .box {
+    background: var(--bg);
+    color: var(--text);
+    padding: 28px;
+  }
+  .donate-block :focus-visible {
+    outline-color: var(--sun);
+  }
+  .box :focus-visible {
+    outline-color: var(--accent);
+  }
+</style>

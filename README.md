@@ -19,15 +19,17 @@ npm run preview  # preview the built site
 | --- | --- |
 | Foundation details (KvK, RSIN, IBAN, address, board, ANBI) | `FOUNDATION` in `src/site.ts` |
 | Payment links behind the donate buttons | `DONATE_LINKS` in `src/site.ts` |
-| Start budget (the amounts on the homepage) | `START_BUDGET` in `src/site.ts` |
+| Start budget (not shown on the site since 30 December 2026) | `START_BUDGET` in `src/site.ts` |
 | Monthly budget (the split bar on the homepage) | `MONTHLY_BUDGET` in `src/site.ts` |
 | Who has which seat and advertising board in the stand | `data/seats.csv` and `data/boards.csv` (see [The stand](#the-stand) below) |
 | The stand: amounts, the price of a board, the words on the free boards | `STAND` in `src/site.ts` |
 | The seasons: title, cover photo, first session, training days, school terms and holidays, parts of the album (the programmes, the squares and the training weeks) | `SEASONS` in `src/site.ts` |
 | Photos and videos in the sticker album | Sent to Claude, who puts them in (see [The sticker album](#the-sticker-album) below). Files: `src/content/album/` (one per sticker), `src/assets/album/` (photos) |
 | Tournament dates and schools | `TOURNAMENTS` and `SCHOOLS` in `src/site.ts` |
+| What a business pays to sponsor a tournament (the line under the tickets) | `TOURNAMENT_SPONSOR` in `src/site.ts` |
+| The checklist in December ("Pre-season.") | `preseason` at the top of `src/pages/index.astro` |
 | Tournament games and results | `data/games.csv` |
-| Donations, for the "raised" counter | `data/finances.csv` |
+| Donations (the "raised" counter, off the site since 30 December 2026) | `data/finances.csv` |
 | Training sessions, for the squares | `data/sessions.csv` |
 | Contact email, site description | `src/site.ts` |
 | Colors and font | top of `src/styles/global.css` |
@@ -57,6 +59,8 @@ The donate buttons lead to `/donate/` ("Donate" in December and "Donate any amou
 
 ## The stand
 
+**Off the homepage since 30 December 2026:** season tickets come back in season two, when there's something for the holders to get or win. Everything below still works; put `<Stand />` back in `src/pages/index.astro` (in place of `<DonateBlock />`, or above it) to show it again.
+
 On the homepage, everyone with a season ticket (€10 a month or more) gets a seat in a stand with 40 seats. The seven advertising boards for businesses are off the site since 27 December 2026 (`showBoards: false` in `STAND`): first we look for companies that sponsor a tournament. Set it to `true` to bring them back. A click on a free seat opens a ticket to fill in, which goes to the Stripe payment page through [the donate server](#the-donate-server). Nothing changes in the stand until you add the name yourself:
 
 - **Someone has paid for a seat:** add a line to `data/seats.csv` with the number of the seat and the name. The seat turns yellow and the counter goes up. Only use a first name or nickname, of at most 10 letters, because this file is public.
@@ -80,7 +84,7 @@ The amounts to choose from, the price of a board and the words on the free board
 
 ## Money and sessions on the site
 
-The "raised" counter and the season squares come from two files, read when the site is built:
+The season squares (and the "raised" counter, which is off the site since 30 December 2026) come from two files, read when the site is built:
 
 - `data/finances.csv`: columns `date,type,amount,category,description`, with the categories from `src/dashboard/config.ts`. It's separate from the private dashboard. The site only shows the total raised and the number of donations (rows with type `in`). Spending isn't shown, so leave it out. This file is public on GitHub: never write donors' names in it.
 - `data/sessions.csv`: columns `date,players,minutes,drills`, one row per training session. Each session fills a square. Write the number of players, never names.
@@ -169,6 +173,7 @@ The photos in `src/assets/site/` are placeholders until the academy has its own 
 | `boots.jpg` | No boots, no match | [Pexels (photo 38468657)](https://www.pexels.com/photo/38468657/) | Pexels License (free) |
 | `duel.jpg` | April 2027 | [Pexels (photo 19416414)](https://www.pexels.com/photo/19416414/) | Pexels License (free) |
 | `tournament.jpg` | Tournaments | Pexels (photo 38717055) | Pexels License (free) |
+| `gear.jpg` | The donate block at the bottom of the homepage | [Pexels (photo 11326785)](https://www.pexels.com/photo/11326785/) | Pexels License (free) |
 
 None of these photos need a credit on the site. Check the licence before adding one from somewhere else.
 

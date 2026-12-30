@@ -5,11 +5,10 @@ import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import Programmes from "../components/Programmes.astro";
 import BudgetSplit from "../components/BudgetSplit.astro";
-import Stand from "../components/Stand.astro";
+import DonateBlock from "../components/DonateBlock.astro";
 import Tournaments from "../components/Tournaments.astro";
-import { CONTACT_EMAIL, SEASONS } from "../site";
-import { startBudget, monthlyBudget, goal, euro, trainingWeeks, currentSeason } from "../transparency";
-import { money } from "../dashboard/finances";
+import { CONTACT_EMAIL, SEASONS, TOURNAMENT_SPONSOR } from "../site";
+import { monthlyBudget, euro, trainingWeeks, currentSeason } from "../transparency";
 
 import hero from "../assets/site/hero.jpg";
 import training from "../assets/site/training.jpg";
@@ -20,10 +19,18 @@ import duel from "../assets/site/duel.jpg";
 import tournament from "../assets/site/tournament.jpg";
 
 // Numbers from src/site.ts and the CSV files in data/.
-const budget = startBudget();
 const monthly = monthlyBudget();
 const perPlayer = euro(monthly.total / currentSeason.players);
-const progress = await goal();
+// December: what's done and what we're doing before the first training (the user, 2026-12-30).
+// Tick an item by setting done; an open one says when.
+const preseason: { what: string; done?: boolean; when?: string }[] = [
+  { what: "Registered in the Netherlands", done: true },
+  { what: "Head coach signed", done: true },
+  { what: "Seven schools on board for the tournaments", done: true },
+  { what: "Getting the boots, shirts and gear", when: "Now" },
+  { what: "Finding sponsors for the tournaments", when: "Now" },
+  { what: "Selection day at Nkazimlo", when: "April" },
+];
 
 // The hero photo as link preview (WhatsApp, Facebook and so on).
 const shareImage = await getImage({ src: hero, width: 1200, format: "jpg" });
@@ -242,33 +249,31 @@ const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", 
         <span class="here-tag">We are here</span>
       </div>
       <div class="body reveal">
-        <h2>The first season starts with {euro(budget.total)}<span class="dot">.</span></h2>
+        <h2>Pre-season<span class="dot">.</span></h2>
         <p class="lead">
-          Samba Street is officially registered in the Netherlands. Now we're getting
-          everything ready for the first season at Nkazimlo Primary School.
+          Stichting Samba Street is officially registered in the Netherlands. This is what we're doing
+          before the first training in April:
         </p>
-        <p class="lead">Help us get the essentials before the first training:</p>
-        <ul class="needs">
+        <ul class="checklist">
           {
-            budget.items.map((i) => (
-              <li>
-                <span>{i.item}</span>
-                <span class="num">{euro(i.amount)}</span>
+            preseason.map((i) => (
+              <li class:list={{ done: i.done }}>
+                <span class="tick" aria-hidden="true">
+                  {i.done && (
+                    <svg viewBox="0 0 16 16">
+                      <path d="M3.5 8.5l3 3 6-7" />
+                    </svg>
+                  )}
+                </span>
+                <span>
+                  {i.what}
+                  {i.done && <span class="visually-hidden"> (done)</span>}
+                </span>
+                {i.when && <span class="check-when">{i.when}</span>}
               </li>
             ))
           }
         </ul>
-        <div class="goal">
-          <p class="goal-big num">
-            {money(progress.raised)} <span>of {euro(progress.total)} raised</span>
-          </p>
-          <div class="bar"><span style={`width: ${progress.percent}%`}></span></div>
-          <p class="label">{progress.donations}</p>
-        </div>
-        <div class="ctas">
-          <a class="btn" href="/donate/#once">Donate</a>
-          <a class="btn-line" href="/donate/#monthly">Give monthly →</a>
-        </div>
       </div>
     </article>
 
@@ -330,6 +335,16 @@ const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", 
           regularly, not just one tournament a year.
         </p>
         <Tournaments />
+        <!-- Businesses can sponsor a tournament (the user, 2026-12-30) -->
+        <div class="sponsor">
+          <div>
+            <p class="label">For businesses</p>
+            <p class="sponsor-line">Sponsor a tournament: one day, eight schools, {euro(TOURNAMENT_SPONSOR)}.</p>
+          </div>
+          <a class="btn" href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Samba Street: sponsor a tournament")}`}
+            >Sponsor a tournament →</a
+          >
+        </div>
         <figure class="wide">
           <Image
             src={tournament}
@@ -396,8 +411,8 @@ const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", 
     </section>
   </main>
 
-  <!-- Donate: a seat for monthly donors, a board for businesses -->
-  <Stand />
+  <!-- Donate: the donate box on a photo (the stand with season tickets comes back in season two) -->
+  <DonateBlock />
 
   <!-- Funds, companies, clubs -->
   <section class="wrap partners" aria-labelledby="partners-title">
@@ -846,56 +861,63 @@ const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", 
     white-space: nowrap;
   }
 
-  /* ---------- December 2026: the money ---------- */
-  .needs {
-    margin-top: 36px;
+  /* ---------- December 2026: pre-season ---------- */
+  .checklist {
+    list-style: none;
+    margin: 32px 0 0;
+    padding: 0;
     max-width: 620px;
-  }
-  .needs li {
-    display: flex;
-    justify-content: space-between;
-    gap: 24px;
-    padding: 15px 0;
     border-top: 1px solid var(--rule);
-    font-size: 1.15rem;
   }
-  .needs li:last-child {
+  .checklist li {
+    display: grid;
+    grid-template-columns: 22px 1fr auto;
+    gap: 14px;
+    align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--rule);
+    font-size: 1.15rem;
+    line-height: 1.35;
+  }
+  .tick {
+    width: 22px;
+    height: 22px;
+    border: 1.5px solid var(--rule);
+  }
+  .done .tick {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .tick svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2;
+  }
+  .check-when {
+    font-size: 0.9375rem;
+    color: var(--muted);
+  }
+  /* The sponsor line under the tournament tickets. */
+  .sponsor {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 32px;
+    margin-top: 32px;
+    padding: 20px 0;
+    border-top: 1px solid var(--rule);
     border-bottom: 1px solid var(--rule);
   }
-  .needs .num {
+  .sponsor-line {
+    margin-top: 4px;
+    font-size: 1.25rem;
     font-weight: 500;
-  }
-  .goal {
-    margin-top: 44px;
-    max-width: 620px;
-  }
-  .goal-big {
-    font-size: clamp(2.6rem, 5.4vw, 4.2rem);
-    font-weight: 500;
-    letter-spacing: -0.05em;
-    line-height: 1;
-  }
-  .goal-big span {
-    font-size: 0.4em;
-    color: var(--muted);
-    letter-spacing: -0.01em;
-  }
-  .bar {
-    height: 4px;
-    background: var(--rule);
-    margin: 16px 0 10px;
-  }
-  .bar span {
-    display: block;
-    height: 100%;
-    background: var(--accent);
-  }
-  .ctas {
-    margin-top: 28px;
-    display: flex;
-    gap: 28px;
-    align-items: center;
-    flex-wrap: wrap;
+    line-height: 1.3;
+    text-wrap: balance;
   }
   .wide :global(img) {
     width: 100%;

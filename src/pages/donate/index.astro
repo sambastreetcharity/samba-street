@@ -5,11 +5,8 @@ import SiteFooter from "../../components/SiteFooter.astro";
 import DonateBox from "../../components/DonateBox.astro";
 import BudgetSplit from "../../components/BudgetSplit.astro";
 import { CONTACT_EMAIL, FOUNDATION, PAYMENTS } from "../../site";
-import { goal, euro } from "../../transparency";
-import { money } from "../../dashboard/finances";
 import "../../styles/page.css";
 
-const progress = await goal();
 ---
 
 <BaseLayout
@@ -19,10 +16,9 @@ const progress = await goal();
   <SiteHeader current="donate" />
 
   <main class="wrap">
-    <!-- Once shows what has been raised, Monthly what €400 a month pays for (without how much of
-    it is in: the user, 2026-12-25). On a laptop that block sits on the left, on a phone under the
-    donate box, so it changes where people are looking. Without JS it shows Monthly, the default. -->
-    <section class="donate-top" data-freq="monthly" data-donate-top>
+    <!-- What €400 a month pays for: on a laptop on the left under the intro, on a phone under the
+    donate box. The "raised" counter that showed for Once was taken out (the user, 2026-12-30). -->
+    <section class="donate-top">
       <div class="intro">
         <h1>Help us blow the first whistle<span class="dot">.</span></h1>
         <p class="sub">Your gift helps the season start in April. A monthly gift keeps it going all year.</p>
@@ -31,14 +27,7 @@ const progress = await goal();
         <DonateBox tone="light" />
       </div>
       <div class="swap">
-        <div class="goal" data-show="once">
-          <p class="goal-big num">
-            {money(progress.raised)} <span>of {euro(progress.total)} raised</span>
-          </p>
-          <div class="bar"><span style={`width: ${progress.percent}%`}></span></div>
-          <p class="label">{progress.donations}</p>
-        </div>
-        <div class="month" data-show="monthly">
+        <div class="month">
           <h2>€400 a month keeps the season going<span class="dot">.</span></h2>
           <BudgetSplit compact />
         </div>
@@ -100,17 +89,12 @@ const progress = await goal();
     gap: 48px;
     padding: 88px 0 96px;
   }
-  /* Phones: under the donate box, with a line between. Only the chosen one shows. */
+  /* Phones: under the donate box, with a line between. */
   .swap {
     padding-top: 32px;
     border-top: 1px solid var(--rule);
   }
-  [data-freq="once"] [data-show="monthly"],
-  [data-freq="monthly"] [data-show="once"] {
-    display: none;
-  }
-  /* Laptops: on the left under the intro. Both take the same place, so the page doesn't jump
-     when you switch; the other one fades out. */
+  /* Laptops: on the left under the intro. */
   @media (min-width: 900px) {
     .donate-top {
       grid-template-columns: 1fr 1fr;
@@ -127,25 +111,8 @@ const progress = await goal();
     }
     .swap {
       grid-area: swap;
-      display: grid;
       padding: 0;
       border: 0;
-    }
-    .swap > * {
-      grid-area: 1 / 1;
-      align-self: end;
-      transition: opacity 0.3s;
-    }
-    [data-freq="once"] [data-show="monthly"],
-    [data-freq="monthly"] [data-show="once"] {
-      display: block;
-      visibility: hidden;
-      opacity: 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .swap > * {
-      transition: none;
     }
   }
   .month {
@@ -169,30 +136,6 @@ const progress = await goal();
     color: var(--muted);
     max-width: 24em;
   }
-  .goal {
-    max-width: 520px;
-  }
-  .goal-big {
-    font-size: clamp(2.2rem, 4.4vw, 3.4rem);
-    font-weight: 500;
-    letter-spacing: -0.05em;
-    line-height: 1;
-  }
-  .goal-big span {
-    font-size: 0.42em;
-    color: var(--muted);
-    letter-spacing: -0.01em;
-  }
-  .bar {
-    height: 4px;
-    background: var(--rule);
-    margin: 16px 0 10px;
-  }
-  .bar span {
-    display: block;
-    height: 100%;
-    background: var(--accent);
-  }
   .text a {
     text-decoration-color: var(--sun);
     text-decoration-thickness: 2px;
@@ -200,15 +143,3 @@ const progress = await goal();
     overflow-wrap: anywhere;
   }
 </style>
-
-<script>
-  // The block under the intro follows Monthly / Once in the donate box.
-  const top = document.querySelector<HTMLElement>("[data-donate-top]")!;
-  const sync = () => {
-    top.dataset.freq = top.querySelector<HTMLInputElement>(".freq input:checked")?.value ?? "monthly";
-  };
-  top.addEventListener("change", sync);
-  sync();
-  // The donate box may still switch to Once for /donate/#once.
-  setTimeout(sync);
-</script>
