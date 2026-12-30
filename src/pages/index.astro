@@ -339,7 +339,7 @@ const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", 
         <div class="sponsor">
           <div>
             <p class="label">For businesses</p>
-            <p class="sponsor-line">Your name on the cup: sponsor one of our tournaments for {euro(TOURNAMENT_SPONSOR)}.</p>
+            <p class="sponsor-line">Your name on the cup, for {euro(TOURNAMENT_SPONSOR)}.</p>
           </div>
           <a class="btn" href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Samba Street: sponsor a tournament")}`}
             >Sponsor a tournament →</a
@@ -901,16 +901,24 @@ const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", 
     color: var(--muted);
   }
   /* The sponsor line under the tournament tickets. */
+  /* Phones: the button under the line. Wider: always next to it, the line wraps instead. */
   .sponsor {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    justify-items: start;
     align-items: center;
-    justify-content: space-between;
     gap: 16px 32px;
     margin-top: 32px;
     padding: 20px 0;
     border-top: 1px solid var(--rule);
     border-bottom: 1px solid var(--rule);
+  }
+  @media (min-width: 720px) {
+    .sponsor {
+      grid-template-columns: 1fr auto;
+    }
+  }
+  .sponsor .btn {
+    white-space: nowrap;
   }
   .sponsor-line {
     margin-top: 4px;
