@@ -198,7 +198,7 @@ export const SEASONS: Season[] = [
  * business flyer). The line under the tickets on the homepage shows it. */
 export const TOURNAMENT_SPONSOR = 250;
 export const TOURNAMENTS: { date: string; confirmed: boolean }[] = [
-  { date: "2027-04-16", confirmed: false },
+  { date: "2027-04", confirmed: false },
   { date: "2027-06", confirmed: false },
   { date: "2027-08", confirmed: false },
   { date: "2027-10", confirmed: false },
