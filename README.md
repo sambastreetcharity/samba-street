@@ -47,10 +47,20 @@ The donate buttons lead to `/donate/` ("Donate" in December and "Donate any amou
 
 `server/pay` is a small Cloudflare Worker (account hello@sambastreet.charity). The donate box and the seat ticket post their form to it (`PAYMENTS.server` in `src/site.ts`), and it opens a Stripe Checkout Session with the chosen amount. It puts every gift from the same email on one Stripe customer, so the donor sees everything in the customer portal. Live: `samba-street-pay.sambastreet.workers.dev`; sandbox (test site and `npm run dev`): `samba-street-pay-test.sambastreet.workers.dev`.
 
-- Put a change online: `cd server/pay && npx wrangler deploy --env sandbox` (test first), then `npx wrangler deploy` (live). Tests: `node --test server/pay/src/order.test.ts`.
+- Put a change online: `cd server/pay && npx wrangler deploy --env sandbox` (test first), then `npx wrangler deploy` (live). Tests: `node --test server/pay/src/*.test.ts`.
 - The Stripe key is a restricted key (Customers Read, Checkout Sessions Write, Prices Write, Products Read), stored only in Cloudflare: `npx wrangler secret put STRIPE_KEY` (add `--env sandbox` for the test one). Paste the key only when it asks; never put it in a file or a chat.
 - Products and settings are in `server/pay/wrangler.toml`. Errors show on a plain "Almost." page; `npx wrangler tail [--env sandbox]` shows what went wrong.
 - With `server` empty, the site falls back to the payment links below (and an email for monthly Other).
+
+### The thank-you email
+
+After the first payment of a gift (monthly or once, not the monthly payments after it), Stripe tells the donate server (a webhook to `/stripe`, events `checkout.session.completed` and `checkout.session.async_payment_succeeded`). The server checks Stripe's signature and asks the mail script to send a thank-you email from hello@sambastreet.charity. Stripe's own receipt still comes too.
+
+- **The text** is in `server/mail/thank-you.gs` (`renderThanks_`), a monthly and a one-off version. Check it with `node --test server/mail/thank-you.test.mjs`; `PREVIEW=1 node server/mail/thank-you.test.mjs` writes both to `server/mail/preview-*.html` (not committed). After a change, paste the file into the Apps Script again and choose **Deploy → Manage deployments → edit → Version: New version** (the address stays the same).
+- **The mail script** is an Apps Script web app in the Samba Street Google account (the one hello@ belongs to). Set up once: script.google.com → New project → paste `thank-you.gs` → run `setup` (allow Gmail) and copy the `MAIL_SECRET` from the log → Deploy → New deployment → Web app, Execute as: Me, Who has access: Anyone → copy the web app address. `sendTestToMe` sends both versions to yourself, marked [Test].
+- **Secrets in Cloudflare** (typed in, never in a file or a chat), for live and with `--env sandbox` for the test one: `STRIPE_WEBHOOK_SECRET` (the webhook's signing secret), `MAIL_URL` (the web app address) and `MAIL_SECRET`.
+- The script remembers which gifts got their email (Script Properties, `sent_<session>`), so a message Stripe sends twice gives one email. In the sandbox the subject starts with [Test] and the portal link is the test one.
+- The name in "Hi Anna," is the first word of the name filled in at the payment; an initial ("A. de Vries") or nothing gives "Hi,".
 
 - The payment links go in `DONATE_LINKS` in `src/site.ts`: one per choice (monthly or once, times €10, €25, €50 or "other", where people type the amount). Make them in the payment provider's dashboard once the foundation has its bank account.
 - After paying, the payment provider should send people to `https://sambastreet.charity/donate/thank-you/` (set this in the payment link's settings).

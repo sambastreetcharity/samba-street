@@ -15,3 +15,6 @@ private/
 # The donate server's local files (and never its secrets)
 .wrangler/
 .dev.vars
+
+# Previews of the thank-you email (PREVIEW=1 node server/mail/thank-you.test.mjs)
+server/mail/preview-*.html

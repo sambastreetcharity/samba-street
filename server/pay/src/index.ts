@@ -2,12 +2,20 @@
 // their form here; this looks up whether the email already gives, makes a Stripe payment page for
 // the chosen amount and sends the donor there. Nothing is stored here: everything is in Stripe.
 //
-// Secrets (set with `npx wrangler secret put STRIPE_KEY`, never in this repo): STRIPE_KEY, a
-// restricted Stripe key. The rest is in wrangler.toml.
+// After a payment Stripe posts to /stripe (see webhook.ts), and this asks the mail script to send
+// the donor a thank-you email.
+//
+// Secrets (set with `npx wrangler secret put <NAME>`, never in this repo): STRIPE_KEY, a restricted
+// Stripe key; STRIPE_WEBHOOK_SECRET, the signing secret of the webhook; MAIL_URL and MAIL_SECRET, the
+// address of the mail script and the password it checks. The rest is in wrangler.toml.
 import { readOrder, sessionParams, type Kind } from "./order.ts";
+import { thanksFor, verify } from "./webhook.ts";
 
 interface Env {
   STRIPE_KEY: string;
+  STRIPE_WEBHOOK_SECRET?: string;
+  MAIL_URL?: string;
+  MAIL_SECRET?: string;
   SITE: string;
   /** Extra sites allowed to post here, comma-separated (for trying it out locally). */
   ALSO_ALLOWED?: string;
@@ -20,6 +28,7 @@ interface Env {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (request.method !== "POST") return page(env, "This address only takes donations from the site.", 405);
+    if (new URL(request.url).pathname === "/stripe") return stripeEvent(request, env);
 
     // Only forms on our own site, so nobody else can use this to make payment pages.
     const origin = request.headers.get("Origin") ?? "";
@@ -49,6 +58,34 @@ export default {
     }
   },
 };
+
+/** A message from Stripe: after a payment, a thank-you email. Anything but a 2xx makes Stripe try
+ * again later (for up to three days); the mail script makes sure nobody gets the same email twice. */
+async function stripeEvent(request: Request, env: Env): Promise<Response> {
+  const body = await request.text();
+  if (!env.STRIPE_WEBHOOK_SECRET || !(await verify(env.STRIPE_WEBHOOK_SECRET, request.headers.get("Stripe-Signature"), body)))
+    return new Response("Not from Stripe", { status: 400 });
+
+  const thanks = thanksFor(JSON.parse(body));
+  if (!thanks) return new Response("Nothing to send");
+  if (!env.MAIL_URL || !env.MAIL_SECRET) {
+    console.error("No MAIL_URL or MAIL_SECRET: no thank-you email sent");
+    return new Response("Mail script not set up", { status: 500 });
+  }
+  try {
+    const response = await fetch(env.MAIL_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ secret: env.MAIL_SECRET, ...thanks }),
+    });
+    const result: any = await response.json().catch(() => ({}));
+    if (!result.ok) throw new Error(`Mail script: ${result.error ?? response.status}`);
+    return new Response(result.already ? "Already sent" : "Sent");
+  } catch (error) {
+    console.error(error);
+    return new Response("The thank-you email couldn't be sent", { status: 502 });
+  }
+}
 
 const problems: Record<string, string> = {
   amount: "Please choose an amount of at least €1 (€10 for a season ticket).",

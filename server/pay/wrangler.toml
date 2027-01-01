@@ -1,5 +1,6 @@
 # The donate server. Deploy with `npx wrangler deploy` (live) or `npx wrangler deploy --env sandbox`.
-# The Stripe key is a secret: `npx wrangler secret put STRIPE_KEY` (add `--env sandbox` for the test one).
+# Secrets (typed in, never in this file): STRIPE_KEY, STRIPE_WEBHOOK_SECRET, MAIL_URL and MAIL_SECRET,
+# with `npx wrangler secret put <NAME>` (add `--env sandbox` for the test ones). See README.
 name = "samba-street-pay"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
