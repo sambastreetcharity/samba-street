@@ -8,8 +8,8 @@ import vm from "node:vm";
 
 const here = new URL(".", import.meta.url);
 const gs = vm.createContext({});
-vm.runInContext(readFileSync(new URL("thank-you.gs", here), "utf8") + "\nthis.api = { renderThanks: renderThanks_, firstName: firstName_, euro: euro_, PORTAL };", gs);
-const { renderThanks, firstName, euro, PORTAL } = gs.api;
+vm.runInContext(readFileSync(new URL("thank-you.gs", here), "utf8") + "\nthis.api = { renderThanks: renderThanks_, firstName: firstName_, euro: euro_, PORTAL, LOGO_JPG };", gs);
+const { renderThanks, firstName, euro, PORTAL, LOGO_JPG } = gs.api;
 
 test("first names", () => {
   assert.equal(firstName("Anna de Vries"), "Anna");
@@ -18,6 +18,9 @@ test("first names", () => {
   assert.equal(firstName("Jan-Willem Bakker"), "Jan-Willem");
   assert.equal(firstName("A. de Vries"), "");
   assert.equal(firstName("J"), "");
+  assert.equal(firstName("VH Beekmans"), "");
+  assert.equal(firstName("JMW de Boer"), "");
+  assert.equal(firstName("Yvonne"), "Yvonne");
   assert.equal(firstName(""), "");
   assert.equal(firstName(null), "");
   assert.equal(firstName("Bakkerij123 B.V."), "");
@@ -51,7 +54,16 @@ test("a name can't put html in the email", () => {
   assert.doesNotMatch(m.html, /<b>Evil/);
 });
 
+test("the logo goes inside the email", () => {
+  const m = renderThanks({ kind: "once", cents: 2500, name: "", livemode: true }, PORTAL.live);
+  assert.match(m.html, /src="cid:logo"/);
+  assert.doesNotMatch(m.html, /https:\/\/[^"]*\.(png|jpg)|fonts\.googleapis/);
+  assert.ok(LOGO_JPG.length > 1000);
+});
+
+// In the preview the logo is shown from the script itself (a mail program gets it as an attachment).
+const show = (html) => html.replace("cid:logo", `data:image/jpeg;base64,${LOGO_JPG}`);
 if (process.env.PREVIEW) {
-  writeFileSync(new URL("preview-monthly.html", here), renderThanks({ kind: "monthly", cents: 1000, name: "Anna de Vries", livemode: true }, PORTAL.live).html);
-  writeFileSync(new URL("preview-once.html", here), renderThanks({ kind: "once", cents: 2500, name: "Anna", livemode: true }, PORTAL.live).html);
+  writeFileSync(new URL("preview-monthly.html", here), show(renderThanks({ kind: "monthly", cents: 1000, name: "Anna de Vries", livemode: true }, PORTAL.live).html));
+  writeFileSync(new URL("preview-once.html", here), show(renderThanks({ kind: "once", cents: 2500, name: "Anna", livemode: true }, PORTAL.live).html));
 }
